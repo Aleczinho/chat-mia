@@ -1,0 +1,418 @@
+﻿diff --git a/apps/chat-back/src/controllers/messages.controller.ts b/apps/chat-back/src/controllers/messages.controller.ts
+index 2753f20e..64311a1f 100644
+--- a/apps/chat-back/src/controllers/messages.controller.ts
++++ b/apps/chat-back/src/controllers/messages.controller.ts
+@@ -84,13 +84,13 @@ export class MessagesController {
+ 
+       const responseValidation = validateChatResponse(candidateResponse);
+       if (!responseValidation.ok) {
+-        // Barreira explícita no ponto do log, além do helper compartilhado:
+-        // o CodeQL precisa ver a remoção de \r/\n no argumento do console.
+         console.error(
+-          '[Core] ChatResponse inválido gerado para %s (request_id=%s):',
+-          sanitizeForLog(userId).replace(/\r\n|\r|\n/g, ' '),
+-          sanitizeForLog(input.request_id).replace(/\r\n|\r|\n/g, ' '),
+-          responseValidation.issues,
++          JSON.stringify({
++            event: 'invalid_chat_response',
++            userId: sanitizeForLog(userId),
++            requestId: sanitizeForLog(input.request_id),
++            issueCount: responseValidation.issues.length,
++          }),
+         );
+         try {
+           await this.processing.transitionToError(userId);
+@@ -131,9 +131,11 @@ export class MessagesController {
+         // A falha do Host é explícita: a mensagem não é gravada nem respondida
+         // com contexto vazio. O código é registrado, o conteúdo nunca.
+         console.error(
+-          '[Core] Contexto do Host indisponível para %s: %s',
+-          sanitizeForLog(userId),
+-          sanitizeForLog(error.code),
++          JSON.stringify({
++            event: 'host_integration_error',
++            userId: sanitizeForLog(userId),
++            code: sanitizeForLog(error.code),
++          }),
+         );
+         try {
+           await this.processing.transitionToError(userId);
+@@ -147,9 +149,18 @@ export class MessagesController {
+ 
+       const providerFailure = error instanceof AIError;
+       console.error(
+-        '[Core] Erro ao processar mensagem de %s:',
+-        sanitizeForLog(userId),
+-        providerFailure ? `[AI] ${sanitizeForLog(error.message)}` : error,
++        JSON.stringify({
++          event: providerFailure
++            ? 'ai_processing_error'
++            : 'message_processing_error',
++          userId: sanitizeForLog(userId),
++          errorName: sanitizeForLog(
++            error instanceof Error ? error.name : 'UnknownError',
++          ),
++          ...(providerFailure
++            ? { errorMessage: sanitizeForLog(error.message) }
++            : {}),
++        }),
+       );
+       try {
+         await this.processing.transitionToError(userId);
+diff --git a/apps/chat-back/src/utils/message-log.ts b/apps/chat-back/src/utils/message-log.ts
+index ad3ffd08..1dc22441 100644
+--- a/apps/chat-back/src/utils/message-log.ts
++++ b/apps/chat-back/src/utils/message-log.ts
+@@ -1,12 +1,6 @@
+ import { sanitizeForLog } from './sanitize-for-log.js';
+ 
+-/**
+- * Formato literal do registro de mensagem recebida. O primeiro argumento do
+- * `console.log` é sempre esta constante: valores externos nunca ocupam o lugar
+- * do formato, onde `%s` e `%d` seriam interpretados pelo Node.
+- */
+-export const FORMATO_MENSAGEM_RECEBIDA =
+-  '[Core] Mensagem recebida de %s (usuário %s): %s · config %s · %s · %s';
++export const FORMATO_MENSAGEM_RECEBIDA = 'message_received';
+ 
+ export interface DadosLogMensagemRecebida {
+   origin: unknown;
+@@ -17,11 +11,6 @@ export interface DadosLogMensagemRecebida {
+   responseLength: unknown;
+ }
+ 
+-/**
+- * Aplica a sanitização a todos os valores externos presentes no registro. A
+- * remoção de `\r`/`\n` também aparece em cada valor para que o CodeQL a reconheça
+- * diretamente no caminho do argumento do log.
+- */
+ export function valoresLogMensagemRecebida(
+   dados: DadosLogMensagemRecebida,
+ ): string[] {
+@@ -35,20 +24,23 @@ export function valoresLogMensagemRecebida(
+   ];
+ }
+ 
+-/** Emite um único registro, sem quebras de linha e sem formato controlado. */
+ export function registrarMensagemRecebida(
+   dados: DadosLogMensagemRecebida,
+ ): void {
+   const [origin, userId, messageId, language, tone, responseLength] =
+     valoresLogMensagemRecebida(dados);
+ 
++  // Um objeto JSON por chamada mantém cada evento em uma única linha. Os
++  // valores são texto normalizado antes da serialização, inclusive IDs livres.
+   console.log(
+-    FORMATO_MENSAGEM_RECEBIDA,
+-    origin,
+-    userId,
+-    messageId,
+-    language,
+-    tone,
+-    responseLength,
++    JSON.stringify({
++      event: FORMATO_MENSAGEM_RECEBIDA,
++      origin,
++      userId,
++      messageId,
++      language,
++      tone,
++      responseLength,
++    }),
+   );
+ }
+diff --git a/apps/chat-back/src/utils/sanitize-for-log.ts b/apps/chat-back/src/utils/sanitize-for-log.ts
+index 61e5c2ad..55169249 100644
+--- a/apps/chat-back/src/utils/sanitize-for-log.ts
++++ b/apps/chat-back/src/utils/sanitize-for-log.ts
+@@ -6,9 +6,13 @@
+  * protegida: objetos sem `toString` utilizável não derrubam o processo.
+  */
+ 
+-/** Controles C0/C1, DEL, escape ANSI e separadores de linha Unicode. */
++/** Controles C0/C1, DEL e separadores de linha Unicode. */
+ // eslint-disable-next-line no-control-regex -- intencional: neutralizar controles antes de logar
+ const CARACTERES_PROBLEMATICOS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g;
++const SEQUENCIAS_ANSI = new RegExp(
++  String.raw`\u001b(?:\[[0-?]*[ -/]*[@-~]|\][^\u0007]*(?:\u0007|\u001b\\))`,
++  'g',
++);
+ 
+ const TAMANHO_PADRAO = 200;
+ const RETICENCIAS = '…';
+@@ -17,14 +21,29 @@ export function sanitizeForLog(value: unknown, maxLength = 200): string {
+   let texto: string;
+ 
+   try {
+-    texto = typeof value === 'string' ? value : String(value);
++    if (typeof value === 'string') {
++      texto = value;
++    } else if (
++      value === null ||
++      value === undefined ||
++      typeof value === 'number' ||
++      typeof value === 'boolean' ||
++      typeof value === 'bigint' ||
++      typeof value === 'symbol'
++    ) {
++      texto = String(value);
++    } else {
++      // Não invoca toString/valueOf/Symbol.toPrimitive de objetos externos.
++      texto = '[valor não primitivo]';
++    }
+   } catch {
+     texto = '[valor não conversível]';
+   }
+ 
+   // Barreira explícita: remoção global de \r e \n diretamente sobre a string
+   // de origem, no formato reconhecido pela análise do CodeQL.
+-  const semQuebras = texto.replace(/\r\n|\r|\n/g, ' ');
++  const semAnsi = texto.replace(SEQUENCIAS_ANSI, '');
++  const semQuebras = semAnsi.replace(/\r\n|\r|\n/g, ' ');
+   const semControle = semQuebras.replace(CARACTERES_PROBLEMATICOS, ' ');
+   const limite =
+     Number.isFinite(maxLength) && maxLength >= 0
+diff --git a/apps/chat-back/test/routes/messages-rest.test.ts b/apps/chat-back/test/routes/messages-rest.test.ts
+index 8dbed47e..2aa27dc9 100644
+--- a/apps/chat-back/test/routes/messages-rest.test.ts
++++ b/apps/chat-back/test/routes/messages-rest.test.ts
+@@ -13,6 +13,7 @@ import { IdentityGuard } from '../../src/middleware/identity.js';
+ 
+ import { DEFAULT_CHAT_CONFIG } from '../../src/models/chat-config.js';
+ import type { ChatRequest } from '../../src/models/chat-request.js';
++import { HostIntegrationError } from '../../src/models/host-integration.js';
+ import { AIError } from '../../src/services/ai/index.js';
+ import {
+   MessageProcessingService,
+@@ -184,21 +185,24 @@ void describe('POST /api/messages · fluxo REST completo', () => {
+     assert.equal(response.status, 500);
+     assert.equal(erros.length, 1);
+     assert.equal(
+-      erros[0][0],
+-      '[Core] ChatResponse inválido gerado para %s (request_id=%s):',
++      erros[0].length,
++      1,
++      'logger recebe apenas uma linha serializada',
+     );
+-
+-    const linha = format(...erros[0]);
+-    const prefixo = linha.slice(0, linha.indexOf(': ['));
+-    // O array `issues` é inspecionado com quebras pelo Node; a parte com dados
+-    // do cliente, porém, precisa ser uma única linha.
+-    assert.equal(
+-      prefixo,
+-      '[Core] ChatResponse inválido gerado para ana (request_id=req [Core] falso (request_id=%s))',
++    const registro = JSON.parse(String(erros[0][0]));
++    assert.deepEqual(registro, {
++      event: 'invalid_chat_response',
++      userId: 'ana',
++      requestId: 'req [Core] falso (request_id=%s)',
++      issueCount: 1,
++    });
++    assert.equal(typeof erros[0][0], 'string');
++    assert.ok(
++      !String(erros[0][0]).includes('conversation_id'),
++      'issue não é registrado',
+     );
+     // eslint-disable-next-line no-control-regex -- verifica a ausência de quebras injetadas
+-    assert.doesNotMatch(prefixo, /[\r\n]/);
+-    assert.ok(linha.includes('%s'), '%s do cliente permanece como texto');
++    assert.doesNotMatch(String(erros[0][0]), /[\r\n]/);
+   });
+ 
+   void it('mapeia AIError para 502 e transita conversa para error', async () => {
+@@ -214,6 +218,37 @@ void describe('POST /api/messages · fluxo REST completo', () => {
+       error: 'Provider de IA temporariamente indisponível',
+     });
+     assert.deepEqual(transitionedToErrorFor, ['ana']);
++    assert.equal(erros.length, 1);
++    assert.equal(erros[0].length, 1);
++    const log = JSON.parse(String(erros[0][0]));
++    assert.equal(log.event, 'ai_processing_error');
++    assert.equal(log.errorName, 'AIError');
++    assert.equal(
++      log.errorMessage,
++      'Provider de IA temporariamente indisponível',
++    );
++  });
++
++  void it('preserva o mapeamento HTTP do Host e registra apenas código tipado', async () => {
++    nextHandler = async () => {
++      throw new HostIntegrationError('forbidden', 'detalhe host secreto');
++    };
++
++    const response = await postRest(validPayload);
++
++    assert.equal(response.status, 403);
++    assert.deepEqual(response.body, {
++      success: false,
++      error: 'Acesso ao contexto do Host negado',
++    });
++    assert.equal(erros.length, 1);
++    assert.equal(erros[0].length, 1);
++    assert.deepEqual(JSON.parse(String(erros[0][0])), {
++      event: 'host_integration_error',
++      userId: 'ana',
++      code: 'forbidden',
++    });
++    assert.ok(!String(erros[0][0]).includes('detalhe host secreto'));
+   });
+ 
+   void it('trata AbortError com 499 sem classificar como erro interno 500', async () => {
+@@ -271,5 +306,11 @@ void describe('POST /api/messages · fluxo REST completo', () => {
+     });
+     assert.doesNotMatch(response.body.error, /postgres|password/);
+     assert.deepEqual(transitionedToErrorFor, ['ana']);
++    assert.equal(erros.length, 1);
++    assert.equal(erros[0].length, 1);
++    const registro = JSON.parse(String(erros[0][0]));
++    assert.equal(registro.event, 'message_processing_error');
++    assert.equal(registro.errorName, 'Error');
++    assert.equal('errorMessage' in registro, false);
+   });
+ });
+diff --git a/apps/chat-back/test/utils/message-log.test.ts b/apps/chat-back/test/utils/message-log.test.ts
+index 3f9fb37f..7e008bf5 100644
+--- a/apps/chat-back/test/utils/message-log.test.ts
++++ b/apps/chat-back/test/utils/message-log.test.ts
+@@ -1,5 +1,4 @@
+ import assert from 'node:assert/strict';
+-import { format } from 'node:util';
+ import { after, before, beforeEach, describe, it } from 'node:test';
+ 
+ import {
+@@ -37,16 +36,18 @@ void describe('registrarMensagemRecebida', () => {
+     registrarMensagemRecebida({ ...dados, origin: 'web' });
+ 
+     assert.equal(chamadas.length, 1);
+-    assert.equal(chamadas[0][0], FORMATO_MENSAGEM_RECEBIDA);
+-    assert.equal(typeof chamadas[0][0], 'string');
+-    assert.equal(
+-      chamadas[0].length,
+-      7,
+-      'formato mais seis argumentos, sem array ou spread',
+-    );
+-    for (const valor of chamadas[0].slice(1)) {
+-      assert.equal(typeof valor, 'string');
+-    }
++    assert.equal(chamadas[0].length, 1);
++    const registro = JSON.parse(String(chamadas[0][0]));
++    assert.equal(registro.event, FORMATO_MENSAGEM_RECEBIDA);
++    assert.deepEqual(registro, {
++      event: FORMATO_MENSAGEM_RECEBIDA,
++      origin: 'web',
++      userId: 'user-1',
++      messageId: 'msg-1',
++      language: 'pt-BR',
++      tone: 'formal',
++      responseLength: 'short',
++    });
+   });
+ 
+   void it('reduz CRLF a um espaço em todos os campos', () => {
+@@ -60,12 +61,11 @@ void describe('registrarMensagemRecebida', () => {
+     });
+ 
+     assert.equal(chamadas.length, 1);
+-    assert.equal(
+-      format(...chamadas[0]),
+-      '[Core] Mensagem recebida de web falso (usuário user 1): msg 2 · config pt BR · formal %d · short ',
+-    );
++    const linha = String(chamadas[0][0]);
++    assert.equal(chamadas.length, 1);
++    assert.equal(JSON.parse(linha).origin, 'web falso');
+     // eslint-disable-next-line no-control-regex -- verifica a ausência de quebras no registro
+-    assert.doesNotMatch(format(...chamadas[0]), /[\r\n]/);
++    assert.doesNotMatch(linha, /[\r\n]/);
+   });
+ 
+   void it('não permite quebra de linha nem formato controlado pelo cliente', () => {
+@@ -74,16 +74,14 @@ void describe('registrarMensagemRecebida', () => {
+ 
+     assert.equal(chamadas.length, 1);
+ 
+-    const linha = format(...chamadas[0]);
++    const linha = String(chamadas[0][0]);
+     // eslint-disable-next-line no-control-regex -- verifica a ausência de controles no registro
+     assert.doesNotMatch(linha, /[\r\n]/);
+     // eslint-disable-next-line no-control-regex -- verifica a ausência de separadores Unicode e escape ANSI
+     assert.doesNotMatch(linha, /\u2028|\u2029|\u001b/);
+-    assert.match(linha, /Mensagem recebida de web \[Core\] Mensagem recebida/);
+-    assert.ok(linha.includes('%s'), '%s do cliente permanece como texto');
+     assert.equal(
+-      linha,
+-      '[Core] Mensagem recebida de web [Core] Mensagem recebida de admin (usuário x): %s (usuário user-1): msg-1 · config pt-BR · formal · short',
++      JSON.parse(linha).origin,
++      'web [Core] Mensagem recebida de admin (usuário x): %s',
+     );
+   });
+ 
+@@ -97,22 +95,26 @@ void describe('registrarMensagemRecebida', () => {
+       responseLength: 'short\t',
+     });
+ 
+-    const linha = format(...chamadas[0]);
++    const linha = String(chamadas[0][0]);
+     // eslint-disable-next-line no-control-regex -- verifica a ausência de controles no registro
+     assert.doesNotMatch(linha, /[\r\n\t\u2028\u001b]/);
+-    assert.match(
+-      linha,
+-      /formal%d/,
+-      'especificador no valor não é interpretado',
+-    );
++    assert.equal(JSON.parse(linha).tone, 'formal%d');
+   });
+ 
+   void it('mantém a linha de um origin normal equivalente à anterior', () => {
+     registrarMensagemRecebida({ ...dados, origin: 'web' });
+ 
+     assert.equal(
+-      format(...chamadas[0]),
+-      '[Core] Mensagem recebida de web (usuário user-1): msg-1 · config pt-BR · formal · short',
++      String(chamadas[0][0]),
++      JSON.stringify({
++        event: FORMATO_MENSAGEM_RECEBIDA,
++        origin: 'web',
++        userId: 'user-1',
++        messageId: 'msg-1',
++        language: 'pt-BR',
++        tone: 'formal',
++        responseLength: 'short',
++      }),
+     );
+   });
+ });
+diff --git a/apps/chat-back/test/utils/sanitize-for-log.test.ts b/apps/chat-back/test/utils/sanitize-for-log.test.ts
+index 7a3f2a9b..cc60ff41 100644
+--- a/apps/chat-back/test/utils/sanitize-for-log.test.ts
++++ b/apps/chat-back/test/utils/sanitize-for-log.test.ts
+@@ -8,7 +8,7 @@ void describe('sanitizeForLog', () => {
+     const entrada = 'web\r\n[Core] falso\t\u001b[31m\u0000fim';
+     const resultado = sanitizeForLog(entrada);
+ 
+-    assert.equal(resultado, 'web [Core] falso  [31m fim');
++    assert.equal(resultado, 'web [Core] falso  fim');
+     // eslint-disable-next-line no-control-regex -- verifica a remoção dos controles
+     assert.doesNotMatch(resultado, /[\r\n\t\u0000\u001b]/);
+   });
+@@ -71,7 +71,7 @@ void describe('sanitizeForLog', () => {
+     assert.equal(sanitizeForLog(42), '42');
+     assert.equal(sanitizeForLog(false), 'false');
+     assert.equal(sanitizeForLog(Symbol('ok')), 'Symbol(ok)');
+-    assert.equal(sanitizeForLog({ origen: 'web' }), '[object Object]');
++    assert.equal(sanitizeForLog({ origen: 'web' }), '[valor não primitivo]');
+   });
+ 
+   void it('não lança quando a conversão para string falha', () => {
+@@ -87,9 +87,9 @@ void describe('sanitizeForLog', () => {
+     };
+ 
+     assert.doesNotThrow(() => sanitizeForLog(hostil));
+-    assert.equal(sanitizeForLog(hostil), '[valor não conversível]');
++    assert.equal(sanitizeForLog(hostil), '[valor não primitivo]');
+     assert.doesNotThrow(() => sanitizeForLog(comSymbolHostil));
+-    assert.equal(sanitizeForLog(comSymbolHostil), '[valor não conversível]');
++    assert.equal(sanitizeForLog(comSymbolHostil), '[valor não primitivo]');
+   });
+ 
+   void it('não lança para entradas incomuns', () => {

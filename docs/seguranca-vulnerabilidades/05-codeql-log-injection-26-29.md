@@ -12,12 +12,12 @@ Ele **não contém alterações em `identity.ts`** nem no workflow CodeQL.
 
 ## Causa e correções
 
-| Alerta | Origem e risco | Correção |
-| --- | --- | --- |
-| #26 | `responseValidation.issues` podia incluir detalhes de validação derivados dos dados da resposta e era enviado diretamente ao logger. | O controller registra apenas `issueCount`, além do usuário e do request ID normalizados. O array de issues não é registrado. |
-| #27 | Um objeto de erro podia ser passado diretamente ao `console.error`, expondo propriedades ou mensagens externas. | Os logs agora são objetos JSON serializados com campos selecionados. Erros genéricos registram nome e usuário; `AIError` também registra a mensagem sanitizada. `HostIntegrationError` registra o código tipado, sem sua mensagem. |
-| #28 | `origin` é uma string livre no schema e podia conter quebras de linha. | `origin` e os demais campos do evento passam por `sanitizeForLog` e são escritos como um único registro JSON. Não foi criada uma allowlist porque o contrato atual não define um conjunto fechado de origens. |
-| #29 | `message_id` só exige uma string não vazia; o schema não define UUID, NanoID ou outro formato restrito. | O identificador é normalizado pelo mesmo helper e serializado no registro JSON. O formato legítimo permanece compatível com o contrato existente. |
+| Alerta | Origem e risco                                                                                                                       | Correção                                                                                                                                                                                                                           |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| #26    | `responseValidation.issues` podia incluir detalhes de validação derivados dos dados da resposta e era enviado diretamente ao logger. | O controller registra apenas `issueCount`, além do usuário e do request ID normalizados. O array de issues não é registrado.                                                                                                       |
+| #27    | Um objeto de erro podia ser passado diretamente ao `console.error`, expondo propriedades ou mensagens externas.                      | Os logs agora são objetos JSON serializados com campos selecionados. Erros genéricos registram nome e usuário; `AIError` também registra a mensagem sanitizada. `HostIntegrationError` registra o código tipado, sem sua mensagem. |
+| #28    | `origin` é uma string livre no schema e podia conter quebras de linha.                                                               | `origin` e os demais campos do evento passam por `sanitizeForLog` e são escritos como um único registro JSON. Não foi criada uma allowlist porque o contrato atual não define um conjunto fechado de origens.                      |
+| #29    | `message_id` só exige uma string não vazia; o schema não define UUID, NanoID ou outro formato restrito.                              | O identificador é normalizado pelo mesmo helper e serializado no registro JSON. O formato legítimo permanece compatível com o contrato existente.                                                                                  |
 
 `registrarMensagemRecebida` e `valoresLogMensagemRecebida` mantêm suas
 assinaturas e os campos registrados. O formato de saída passou a JSON

@@ -43,12 +43,12 @@ function SuggestionList({ data, onSelect }: SuggestionListProps) {
     >
       <ul className="flex flex-wrap gap-2">
         {data.items.map((suggestion) => (
-          <li key={suggestion.suggestion_id}>
+          <li key={suggestion.suggestion_id} className="min-w-0 max-w-full">
             <button
               type="button"
               onClick={() => onSelect(suggestion)}
               aria-label={`Enviar sugestão: ${suggestion.text}`}
-              className="rounded-full border px-3 py-1 text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+              className="min-h-9 max-w-full break-words [overflow-wrap:anywhere] rounded-full border px-3 py-1 text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
             >
               {suggestion.text}
             </button>

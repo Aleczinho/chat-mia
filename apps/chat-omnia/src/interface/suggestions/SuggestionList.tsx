@@ -17,7 +17,7 @@ function SuggestionList({ data, onSelect }: SuggestionListProps) {
       <section
         aria-label="Carregando sugestões"
         role="status"
-        className="border-t px-3 py-2"
+        className="shrink-0 border-t px-3 py-2"
       >
         <LoadingIndicator />
       </section>
@@ -26,7 +26,7 @@ function SuggestionList({ data, onSelect }: SuggestionListProps) {
 
   if (data.status === 'error') {
     return (
-      <section role="alert" className="border-t px-3 py-2">
+      <section role="alert" className="shrink-0 border-t px-3 py-2">
         <p className="text-xs text-destructive">
           Não foi possível carregar as sugestões.
         </p>
@@ -39,7 +39,7 @@ function SuggestionList({ data, onSelect }: SuggestionListProps) {
   return (
     <section
       aria-label="Sugestões"
-      className="max-h-24 overflow-y-auto border-t px-3 py-2"
+      className="max-h-24 shrink-0 overflow-y-auto border-t px-3 py-2"
     >
       <ul className="flex flex-wrap gap-2">
         {data.items.map((suggestion) => (
@@ -48,7 +48,7 @@ function SuggestionList({ data, onSelect }: SuggestionListProps) {
               type="button"
               onClick={() => onSelect(suggestion)}
               aria-label={`Enviar sugestão: ${suggestion.text}`}
-              className="min-h-9 max-w-full break-words [overflow-wrap:anywhere] rounded-full border px-3 py-1 text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+              className="min-h-11 max-w-full break-words [overflow-wrap:anywhere] rounded-full border px-3 py-1 text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
             >
               {suggestion.text}
             </button>

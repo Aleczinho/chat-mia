@@ -50,6 +50,10 @@ function App() {
     setIsOpen(!isOpen);
   };
 
+  const closeChat = () => {
+    setIsOpen(false);
+  };
+
   /**
    * Identificador local estável, criado uma única vez no momento da mensagem.
    * Não é persistido: quando o fluxo real chegar, o `message_id` do Back-end
@@ -104,6 +108,7 @@ function App() {
             key={activeConversation?.id ?? 'conversa-inicial'}
             isExpanded={isExpanded}
             onToggleExpanded={onToggleExpanded}
+            onClose={closeChat}
             messages={messages}
             onSendMessage={addMessage}
             state={state}
@@ -119,11 +124,13 @@ function App() {
             key={activeConversation?.id ?? 'conversa-inicial'}
             isExpanded={isExpanded}
             onToggleExpanded={onToggleExpanded}
+            onClose={closeChat}
             messages={messages}
             onSendMessage={addMessage}
             state={state}
             suggestions={chatData.suggestions}
             onSelectSuggestion={handleSelectSuggestion}
+            history={chatData.history}
             newConversation={newConversationControl}
             feedbackStates={messageFeedback.states}
             onFeedback={messageFeedback.select}

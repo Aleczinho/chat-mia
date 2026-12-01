@@ -8,7 +8,7 @@ interface FloatingChatButtonProps {
 function FloatingChatButton({ isOpen, onClick }: FloatingChatButtonProps) {
   return (
     <button
-      className="fixed bottom-4 right-4 size-12 rounded-full hover:scale-105 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2"
+      className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-50 size-12 rounded-full transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2"
       aria-label={isOpen ? 'Fechar chat' : 'Abrir chat'}
       onClick={onClick}
     >

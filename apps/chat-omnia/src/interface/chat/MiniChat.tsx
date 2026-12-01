@@ -43,7 +43,7 @@ function MiniChat({
   };
 
   return (
-    <section className="fixed bottom-20 right-4 flex h-96 w-80 flex-col overflow-hidden rounded-lg border bg-background shadow-lg">
+    <section className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 flex h-[calc(100dvh-7rem-env(safe-area-inset-bottom))] max-h-96 flex-col overflow-hidden rounded-lg border bg-background shadow-lg sm:inset-x-auto sm:right-4 sm:h-96 sm:max-h-[calc(100dvh-7rem-env(safe-area-inset-bottom))] sm:w-80">
       <ChatHeader
         isExpanded={isExpanded}
         onToggleExpanded={onToggleExpanded}

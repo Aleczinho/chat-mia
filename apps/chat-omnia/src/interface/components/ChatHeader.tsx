@@ -25,7 +25,7 @@ function ChatHeader({
             onClick={newConversation.onStart}
             disabled={newConversation.isStarting}
             aria-label="Iniciar nova conversa"
-            className="rounded border px-2 py-1 text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-9 rounded border px-2 py-1 text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
           >
             {newConversation.isStarting ? 'Iniciando...' : 'Nova conversa'}
           </button>
@@ -34,6 +34,7 @@ function ChatHeader({
           type="button"
           onClick={onToggleExpanded}
           aria-label={isExpanded ? 'Minimizar chat' : 'Expandir chat'}
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-md outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
         >
           {isExpanded === false ? '+' : 'x'}
         </button>

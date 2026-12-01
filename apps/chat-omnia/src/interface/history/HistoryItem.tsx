@@ -29,7 +29,7 @@ function HistoryItem({ conversation }: HistoryItemProps) {
           <p className="text-muted-foreground">Iniciada em {createdAt}</p>
         ) : null}
         {lastMessage ? (
-          <p className="mt-1 line-clamp-2 break-words">
+          <p className="mt-1 line-clamp-2 break-words [overflow-wrap:anywhere]">
             {lastMessage.role === 'user'
               ? 'Você: '
               : lastMessage.role === 'assistant'

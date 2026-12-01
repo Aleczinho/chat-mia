@@ -46,14 +46,14 @@ function ExpandedChat({
   };
 
   return (
-    <section className="fixed bottom-20 right-4 flex h-[calc(100vh-6rem)] max-h-[600px] w-[600px] flex-col overflow-hidden rounded-lg border bg-background shadow-lg">
+    <section className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 flex h-[calc(100dvh-7rem-env(safe-area-inset-bottom))] max-h-[calc(100dvh-7rem-env(safe-area-inset-bottom))] flex-col overflow-hidden rounded-lg border bg-background shadow-lg sm:inset-x-auto sm:right-4 sm:h-[calc(100dvh-6rem-env(safe-area-inset-bottom))] sm:max-h-[600px] sm:w-[min(600px,calc(100vw-2rem))]">
       <ChatHeader
         isExpanded={isExpanded}
         onToggleExpanded={onToggleExpanded}
         newConversation={newConversation}
       />
       <ChatStateView state={state} mensagensCount={messages.length} />
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col sm:flex-row">
         <MessageList
           messages={messages}
           feedbackStates={feedbackStates}

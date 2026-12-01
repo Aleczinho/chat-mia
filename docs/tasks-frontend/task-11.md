@@ -3,9 +3,10 @@
 **Status:** implementada; a versão atual do worktree foi validada visualmente
 em navegador de desktop. Hardware móvel e teclado virtual continuam pendentes.
 
-**Branch:** `feat/frontend-task-11-responsive`, avançada por fast-forward para o
-`itia/develop` (`eaac6aeb`). O commit atual é `6b49021a` e o upstream é
-`itia/feat/frontend-task-11-responsive`.
+**Branch:** `feat/frontend-task-11-responsive`, baseada em `develop`. O HEAD
+commitado é `ba1741ca`; o upstream é
+`itia/feat/frontend-task-11-responsive`. O refinamento mais recente de celular
+e tablet está no worktree.
 
 **Escopo:** somente componentes visuais do `apps/chat-omnia`; sem alterações em
 backend, contratos, hooks ou transporte.
@@ -205,9 +206,11 @@ Limitações:
   de feedback conectada nesta aplicação.
 - Não há suíte de testes automatizados de UI no pacote.
 
-## 7. Continuação: alterações locais e validação atual
+## 7. Continuação anterior: alterações locais e validação
 
 ### Estado e atribuição
+
+Esta seção registra o estado validado antes do refinamento da seção 8.
 
 No início desta continuação, a branch `feat/frontend-task-11-responsive` estava
 ativa, rastreando `itia/feat/frontend-task-11-responsive`; `develop` era
@@ -315,3 +318,57 @@ navegador integrado.
 - O estado `thinking` não pôde ser ativado pelo fluxo mock atual.
 - Não há suíte automatizada de UI no pacote; interações foram verificadas
   manualmente no navegador.
+
+## 8. Refinamento para celular e tablet
+
+Após feedback visual, o histórico sempre aberto e as sugestões grandes ocupavam
+espaço excessivo em telas menores. O refinamento foi limitado à interface:
+
+- Até 1279 px, MiniChat e ExpandedChat mostram um botão recolhível de Histórico;
+  os cards existentes aparecem ao abrir o controle. Em 1280 px ou mais, o
+  histórico lateral permanece como antes.
+- Até 1279 px, os botões de sugestão passaram de 44 px para 36 px de altura,
+  com texto e espaçamento menores. A partir de 1280 px, mantêm o tamanho
+  anterior.
+- No ExpandedChat, o histórico fica abaixo das mensagens em telas menores que
+  1280 px e volta à lateral em desktops maiores. A regra de tela cheia do chat
+  continua restrita a larguras menores que 768 px.
+
+O controle de histórico foi aberto e fechado em celular e tablet; mostrou as
+duas conversas existentes e informou seu estado com `aria-expanded`. Na
+viewport de 412 × 588, a página não teve overflow horizontal, o controle
+mediu 36 px, os três botões de sugestão mediram 36 px e couberam em uma linha,
+e o campo continuou visível com 44 px de altura. Em 1024 × 768, os dois modos
+usaram o histórico recolhível e sugestões de 36 px. Em 1366 × 768, o histórico
+continuou lateral e as sugestões mantiveram 44 px. Em 844 × 390, painel,
+histórico recolhido, sugestões e campo ficaram dentro da viewport.
+
+Capturas do navegador integrado desta revisão foram feitas em 412 × 588
+(MiniChat) e 1024 × 768 (ExpandedChat); a inspeção de 844 × 390 também foi
+capturada. As imagens estão anexadas à conversa, não gravadas no repositório.
+
+Validação após o refinamento: `npm run lint`, `npm run typecheck` e
+`npm run build` passaram; `npx prettier --check` direcionado aos quatro
+componentes alterados passou após formatação; `git diff --check` passou. Não
+foram adicionadas dependências nem testes automatizados.
+
+## 9. Correção de sobreposição em baixa altura
+
+Ao testar uma viewport menor com mensagens acumuladas, reproduzi a falha em
+320 × 350 nos dois modos: o histórico aberto chegava a y=233 enquanto as
+sugestões começavam em y=196, uma sobreposição de 37 px. A causa era a altura
+fixa dos itens de histórico dentro de um espaço flexível menor que o conteúdo.
+
+O botão de histórico agora abre uma visualização própria no espaço da lista de
+mensagens. Enquanto ela está aberta, as mensagens ficam temporariamente ocultas
+e o botão passa a dizer “Voltar às mensagens”; ao voltar, a conversa permanece
+intacta. A área do histórico e a lista de mensagens usam rolagem própria. Isso
+evita que o histórico cubra mensagens, sugestões ou o campo em alturas reduzidas.
+
+Depois da correção, em 320 × 350, nos dois modos, o botão ocupou y=61–97, o
+histórico y=97–196, as sugestões y=196–281 e o rodapé y=281–350. O campo ficou
+em y=294–338 dentro da viewport; `document.scrollWidth` e `scrollHeight`
+continuaram em 320 × 350. Também repeti o teste em 320 × 375, 320 × 400 e
+320 × 480, sem sobreposição. No menor tamanho, o histórico permaneceu rolável
+e o segundo card pôde ser alcançado. Voltar às mensagens restaurou a lista e sua
+posição de rolagem.

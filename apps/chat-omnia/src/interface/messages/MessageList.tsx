@@ -7,6 +7,7 @@ import {
 import MessageItem, { type ChatMessage } from './MessageItem';
 
 interface MessageListProps {
+  className?: string;
   messages: ChatMessage[];
   feedbackStates: Record<string, MessageFeedbackState>;
   onFeedback: (messageId: string, rating: FeedbackRating) => void;
@@ -14,6 +15,7 @@ interface MessageListProps {
 }
 
 function MessageList({
+  className,
   messages,
   feedbackStates,
   onFeedback,
@@ -46,7 +48,7 @@ function MessageList({
   return (
     <main
       ref={listRef}
-      className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-3"
+      className={`${className ? `${className} ` : ''}min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-3`}
       onScroll={(event) => {
         const list = event.currentTarget;
         shouldFollowOutputRef.current =

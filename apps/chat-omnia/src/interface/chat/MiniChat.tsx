@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import ChatHeader, {
   type NewConversationControl,
 } from '../components/ChatHeader';
@@ -50,6 +51,7 @@ function MiniChat({
     suggestions.status,
     suggestions.items.map(({ suggestion_id, text }) => [suggestion_id, text]),
   ]);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
 
   return (
     <section className="fixed inset-0 z-40 flex h-[100dvh] w-screen flex-col overflow-hidden border-0 bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] shadow-none md:inset-x-auto md:top-auto md:right-4 md:bottom-[calc(5rem+env(safe-area-inset-bottom))] md:h-96 md:max-h-[calc(100dvh-7rem-env(safe-area-inset-bottom))] md:w-80 md:rounded-lg md:border md:pt-0 md:pr-0 md:pb-0 md:pl-0 md:shadow-lg">
@@ -62,13 +64,20 @@ function MiniChat({
       <ChatStateView state={state} mensagensCount={messages.length} />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <MessageList
+          className={isHistoryOpen ? 'hidden xl:block' : undefined}
           messages={messages}
           feedbackStates={feedbackStates}
           onFeedback={onFeedback}
           quickRepliesKey={quickRepliesKey}
         />
-        <div className="shrink-0 md:hidden">
-          <HistoryPanel data={history} />
+        <div
+          className={`${isHistoryOpen ? 'min-h-0 flex-1' : 'shrink-0'} flex min-h-0 flex-col xl:hidden`}
+        >
+          <HistoryPanel
+            data={history}
+            isOpen={isHistoryOpen}
+            onToggle={() => setIsHistoryOpen((open) => !open)}
+          />
         </div>
       </div>
       <SuggestionList data={suggestions} onSelect={onSelectSuggestion} />

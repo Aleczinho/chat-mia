@@ -11,6 +11,7 @@
 | Investigar falhas de operação                | [Operação](ci_cd/operacao.md) e [problemas conhecidos](ci_cd/problemas/README.md)                                                       |
 | Entender a API e seus contratos              | [README do backend](../apps/chat-back/README.md) e [contratos do Backend](backend/README.md)                                            |
 | Entender a busca por similaridade            | [Busca por similaridade na camada Knowledge](backend/knowledge-similarity-search.md)                                                    |
+| Entender o fluxo RAG                         | [Fluxo RAG na camada Knowledge](backend/knowledge-rag-flow.md)                                                                          |
 | Entender a interface                         | [Documentação da interface](interface/README.md)                                                                                        |
 | Configurar Docker e ambientes                | [Docker](estrutura/docker.md) e [ambientes](estrutura/ambientes.md)                                                                     |
 | Verificar workflows de segurança             | [Estado de segurança dos workflows](seguranca-workflows/README.md)                                                                      |

@@ -302,7 +302,8 @@ documento correto ficou em primeiro lugar:
 - HNSW é aproximado; para bases muito grandes, avalie `ef_search`, `m` e
   `ef_construction`.
 - Não há reranking nem busca híbrida (texto + vetor) nesta etapa.
-- A integração com o fluxo da IA (montagem do prompt/contexto) ainda não foi
-  feita; `searchSimilarChunksByText` é o ponto de entrada previsto.
+- A montagem do contexto para a IA está no
+  [fluxo RAG](knowledge-rag-flow.md); a integração com o chat-back ainda é um
+  passo separado.
 - O filtro por base/documento é aplicado na mesma consulta; em bases grandes,
   vale medir o plano com `EXPLAIN ANALYZE`.

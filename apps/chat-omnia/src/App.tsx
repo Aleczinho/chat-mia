@@ -150,8 +150,12 @@ function App() {
     }
   };
 
-  const onSendMessage = (message: MessageProps) => {
+const onSendMessage = (message: MessageProps) => {
     void handleSendMessage(message);
+  };
+
+  const closeChat = () => {
+    setIsOpen(false);
   };
 
   const handleStartNewConversation = async () => {
@@ -190,6 +194,7 @@ function App() {
             key={currentConversation?.id ?? 'conversa-inicial'}
             isExpanded={isExpanded}
             onToggleExpanded={onToggleExpanded}
+onClose={closeChat}
             messages={currentMessages}
             onSendMessage={onSendMessage}
             state={currentState}
@@ -205,11 +210,13 @@ function App() {
             key={currentConversation?.id ?? 'conversa-inicial'}
             isExpanded={isExpanded}
             onToggleExpanded={onToggleExpanded}
+onClose={closeChat}
             messages={currentMessages}
             onSendMessage={onSendMessage}
             state={currentState}
             suggestions={chatData.suggestions}
             onSelectSuggestion={handleSelectSuggestion}
+            history={chatData.history}
             newConversation={newConversationControl}
             feedbackStates={messageFeedback.states}
             onFeedback={messageFeedback.select}

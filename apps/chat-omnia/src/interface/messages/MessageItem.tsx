@@ -31,10 +31,10 @@ function MessageItem({
 
   return (
     <div className={'mb-2 flex ' + (isUser ? 'justify-end' : 'justify-start')}>
-      <div className="max-w-[80%]">
+      <div className="min-w-0 max-w-[80%]">
         <div
           className={
-            'rounded-lg px-3 py-2 text-sm ' +
+            'break-words [overflow-wrap:anywhere] rounded-lg px-3 py-2 text-sm ' +
             (isUser
               ? 'bg-primary text-primary-foreground'
               : 'bg-muted text-foreground')

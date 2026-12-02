@@ -14,7 +14,9 @@
     "test:embedding:storage": "tsx embeddings/test-embedding-storage.ts",
     "test:similarity": "tsx vector-store/test-similarity-search.ts",
     "samples:seed": "tsx vector-store/seed-sample-data.ts",
-    "search": "tsx vector-store/search-cli.ts"
+    "search": "tsx vector-store/search-cli.ts",
+    "test:rag": "tsx rag/test-rag-flow.ts",
+    "rag": "tsx rag/rag-cli.ts"
   },
   "type": "module",
   "overrides": {

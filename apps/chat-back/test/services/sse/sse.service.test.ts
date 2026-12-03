@@ -82,7 +82,7 @@ function createFakeResponse() {
       listeners.get(event)?.delete(handler);
     },
     emit(event: string) {
-      for (const handler of (listeners.get(event) ?? [])) {
+      for (const handler of listeners.get(event) ?? []) {
         handler();
       }
     },

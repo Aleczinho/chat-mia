@@ -37,8 +37,7 @@ export type OwnerError =
   | { code: 'CONNECTION_NOT_OWNER' };
 
 export type ConnectionAccessResult =
-  | { ok: true; channel: SseChannel }
-  | { ok: false; error: OwnerError };
+  { ok: true; channel: SseChannel } | { ok: false; error: OwnerError };
 
 type GetConversationId = (userId: string) => Promise<string>;
 

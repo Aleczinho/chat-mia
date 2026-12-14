@@ -8,6 +8,7 @@ interface ChatStateViewProps {
   errorMessage?: string;
   onRetry?: () => void;
   retryWarning?: string;
+  showLoadingIndicator?: boolean;
 }
 
 function ChatStateView({
@@ -16,6 +17,7 @@ function ChatStateView({
   errorMessage,
   onRetry,
   retryWarning,
+  showLoadingIndicator = true,
 }: ChatStateViewProps) {
   const comHistorico = mensagensCount > 0;
 
@@ -43,6 +45,7 @@ function ChatStateView({
   }
 
   if (state === 'streaming') {
+    if (!showLoadingIndicator) return null;
     return (
       <div
         className={classes}

@@ -1,10 +1,11 @@
 import { useRef, useState, type RefObject } from 'react';
-import { Send } from 'lucide-react';
+import { Send, Square } from 'lucide-react';
 
 interface ChatInputProps {
   onSendMessage: (message: string) => void;
   textareaRef?: RefObject<HTMLTextAreaElement | null>;
   isSending?: boolean;
+  onStopGeneration?: () => void;
   initialValue?: string;
 }
 
@@ -12,6 +13,7 @@ function ChatInput({
   onSendMessage,
   textareaRef: externalTextareaRef,
   isSending = false,
+  onStopGeneration,
   initialValue = '',
 }: ChatInputProps) {
   const [value, setValue] = useState(initialValue);
@@ -65,15 +67,27 @@ function ChatInput({
           Pressione Enter para enviar. Use Shift mais Enter para iniciar uma
           nova linha.
         </span>
-        <button
-          type="submit"
-          aria-label="Enviar mensagem"
-          title="Enviar mensagem"
-          aria-disabled={!canSend}
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
-        >
-          <Send aria-hidden="true" className="size-5" />
-        </button>
+        {isSending && onStopGeneration ? (
+          <button
+            type="button"
+            onClick={onStopGeneration}
+            aria-label="Parar geração da resposta"
+            title="Parar geração da resposta"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-destructive bg-background text-destructive outline-none transition-colors hover:bg-destructive hover:text-white active:scale-95 focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            <Square aria-hidden="true" className="size-4 fill-current" />
+          </button>
+        ) : (
+          <button
+            type="submit"
+            aria-label="Enviar mensagem"
+            title="Enviar mensagem"
+            aria-disabled={!canSend}
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+          >
+            <Send aria-hidden="true" className="size-5" />
+          </button>
+        )}
       </form>
     </footer>
   );

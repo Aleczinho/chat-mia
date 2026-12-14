@@ -28,6 +28,8 @@ interface ExpandedChatProps {
   messages: ChatMessage[];
   onSendMessage: (message: MessageProps) => void;
   state: ChatViewState;
+  showLoadingIndicator?: boolean;
+  onStopGeneration?: () => void;
   errorMessage?: string;
   onRetry?: () => void;
   retryWarning?: string;
@@ -50,6 +52,8 @@ function ExpandedChat({
   messages,
   onSendMessage,
   state,
+  showLoadingIndicator = true,
+  onStopGeneration,
   errorMessage,
   onRetry,
   retryWarning,
@@ -92,6 +96,7 @@ function ExpandedChat({
       />
       <ChatStateView
         state={state}
+        showLoadingIndicator={showLoadingIndicator}
         mensagensCount={messages.length}
         errorMessage={errorMessage}
         onRetry={onRetry}
@@ -121,6 +126,7 @@ function ExpandedChat({
         textareaRef={inputRef}
         onSendMessage={handleSendMessage}
         isSending={state === 'streaming' || newConversation.isStarting}
+        onStopGeneration={state === 'streaming' ? onStopGeneration : undefined}
       />
     </section>
   );

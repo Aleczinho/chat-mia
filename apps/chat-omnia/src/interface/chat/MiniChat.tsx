@@ -27,6 +27,7 @@ interface MiniChatProps {
   inputRef: RefObject<HTMLTextAreaElement | null>;
   messages: ChatMessage[];
   onSendMessage: (message: MessageProps) => void;
+  onStopGeneration?: () => void;
   state: ChatViewState;
   errorMessage?: string;
   onRetry?: () => void;
@@ -36,6 +37,7 @@ interface MiniChatProps {
   onRetrySuggestions: () => void;
   history: LoadedData<Conversation>;
   onRetryHistory: () => void;
+  onSelectConversation?: (conversation: Conversation) => void;
   newConversation: NewConversationControl;
   feedbackStates: Record<string, MessageFeedbackState>;
   onFeedback: (messageId: string, rating: FeedbackRating) => void;
@@ -49,6 +51,7 @@ function MiniChat({
   inputRef,
   messages,
   onSendMessage,
+  onStopGeneration,
   state,
   errorMessage,
   onRetry,
@@ -58,6 +61,7 @@ function MiniChat({
   onRetrySuggestions,
   history,
   onRetryHistory,
+  onSelectConversation = () => undefined,
   newConversation,
   feedbackStates,
   onFeedback,
@@ -106,13 +110,17 @@ function MiniChat({
           quickRepliesKey={quickRepliesKey}
         />
         <div
-          className={`${isHistoryOpen ? 'min-h-0 flex-1' : 'shrink-0'} flex min-h-0 flex-col xl:hidden`}
+          className={`${isHistoryOpen ? 'min-h-0 flex-1' : 'shrink-0'} flex min-h-0 flex-col xl:flex-1`}
         >
           <HistoryPanel
             data={history}
             isOpen={isHistoryOpen}
             onToggle={() => setIsHistoryOpen((open) => !open)}
             onRetry={onRetryHistory}
+            onSelect={(conversation) => {
+              onSelectConversation(conversation);
+              setIsHistoryOpen(false);
+            }}
           />
         </div>
       </div>
@@ -125,6 +133,7 @@ function MiniChat({
         textareaRef={inputRef}
         onSendMessage={handleSendMessage}
         isSending={state === 'streaming' || newConversation.isStarting}
+        onStopGeneration={onStopGeneration}
       />
     </section>
   );

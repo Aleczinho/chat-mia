@@ -34,3 +34,15 @@ export function markAssistantMessageIncomplete(
       : message,
   );
 }
+
+export function removeEmptyAssistantMessage(
+  messages: ChatMessage[],
+  messageId: string,
+): ChatMessage[] {
+  return messages.filter(
+    (message) =>
+      message.message_id !== messageId ||
+      message.author !== 'omnia' ||
+      message.content.length > 0,
+  );
+}

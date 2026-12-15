@@ -12,6 +12,7 @@ import {
   appendAssistantDelta,
   ensureAssistantMessage,
   markAssistantMessageIncomplete,
+  removeEmptyAssistantMessage,
 } from '../src/interface/messages/streamed-message.ts';
 import type { ChatMessage } from '../src/interface/messages/MessageItem.tsx';
 
@@ -133,6 +134,49 @@ describe('streamed message helper', () => {
     assert.equal(result[0].incomplete, undefined);
     assert.equal(result[1].content, 'parte recebida');
     assert.equal(result[1].incomplete, true);
+  });
+});
+
+describe('cancelamento da mensagem em streaming', () => {
+  it('remove a bolha vazia quando cancelado antes do primeiro fragmento', () => {
+    const assistantId = `${request.message_id}-ai`;
+    const messages = ensureAssistantMessage(
+      [
+        {
+          message_id: request.message_id,
+          content: request.message,
+          author: 'user',
+        },
+      ],
+      assistantId,
+    );
+
+    const result = removeEmptyAssistantMessage(messages, assistantId);
+
+    assert.equal(result.length, 1);
+  });
+
+  it('preserva o fragmento recebido sem marcá-lo como erro', () => {
+    const assistantId = `${request.message_id}-ai`;
+    const messages = appendAssistantDelta(
+      ensureAssistantMessage(
+        [
+          {
+            message_id: request.message_id,
+            content: request.message,
+            author: 'user',
+          },
+        ],
+        assistantId,
+      ),
+      assistantId,
+      'parte recebida',
+    );
+
+    const result = removeEmptyAssistantMessage(messages, assistantId);
+
+    assert.equal(result[1].content, 'parte recebida');
+    assert.equal(result[1].incomplete, undefined);
   });
 });
 

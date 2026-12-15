@@ -66,6 +66,7 @@ function App() {
   const [isExpanded, setIsExpanded] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[] | null>(null);
   const [state, setState] = useState<ChatViewState | null>(null);
+  const [showLoadingIndicator, setShowLoadingIndicator] = useState(false);
   const [activeConversation, setActiveConversation] =
     useState<Conversation | null>(null);
   const [streamError, setStreamError] = useState<string | undefined>();
@@ -128,6 +129,7 @@ function App() {
     activeRequestRef.current = null;
     activeMessageRef.current = null;
     if (activeMessage) {
+      setShowLoadingIndicator(false);
       setMessages((previous) =>
         removeEmptyAssistantMessage(
           previous ?? [],
@@ -160,17 +162,20 @@ function App() {
 
     const messageId = createClientId('msg');
     const requestId = createClientId('req');
+    const sentAt = new Date().toISOString();
 
     const userMessage: ChatMessage = {
       message_id: messageId,
       content: trimmedContent,
       author: 'user',
+      date: sentAt,
     };
     const assistantMessageId = `${messageId}-ai`;
     activeMessageRef.current = { assistantMessageId, content: trimmedContent };
 
     setMessages((prev) => [...(prev ?? currentMessages), userMessage]);
     setState(stateFromConversation('streaming'));
+    setShowLoadingIndicator(true);
     setStreamError(undefined);
     setRetryContent(null);
 
@@ -179,6 +184,7 @@ function App() {
       conversation_id: currentConversation?.id,
       message_id: messageId,
       message: trimmedContent,
+      date: sentAt,
       origin: 'frontend',
     };
 
@@ -195,7 +201,11 @@ function App() {
 
           if (event.event === 'message.started') {
             setMessages((prev) =>
-              ensureAssistantMessage(prev ?? [], assistantMessageId),
+              ensureAssistantMessage(
+                prev ?? [],
+                assistantMessageId,
+                new Date().toISOString(),
+              ),
             );
             setActiveConversation((prev) => {
               const base = prev ?? chatData.activeConversation;
@@ -208,6 +218,7 @@ function App() {
                 : null;
             });
           } else if (event.event === 'message.delta') {
+            setShowLoadingIndicator(false);
             setMessages((prev) =>
               appendAssistantDelta(
                 prev ?? [],
@@ -216,6 +227,7 @@ function App() {
               ),
             );
           } else if (event.event === 'message.error') {
+            setShowLoadingIndicator(false);
             setState(stateFromConversation('error'));
           }
         },
@@ -232,6 +244,7 @@ function App() {
         ),
       );
       setState(stateFromConversation(response.state));
+      setShowLoadingIndicator(false);
       setStreamError(undefined);
       setRetryContent(null);
       chatData.updateSuggestions(response.suggestions);
@@ -252,6 +265,7 @@ function App() {
         markAssistantMessageIncomplete(previous ?? [], assistantMessageId),
       );
       setState(stateFromConversation('error'));
+      setShowLoadingIndicator(false);
       setStreamError(
         'Não foi possível concluir a resposta. O trecho recebido está incompleto.',
       );
@@ -281,6 +295,7 @@ function App() {
       setActiveConversation(conversation);
       setMessages([]);
       setState(stateFromConversation(conversation.state));
+      setShowLoadingIndicator(false);
       setStreamError(undefined);
       setRetryContent(null);
       messageFeedback.clear();

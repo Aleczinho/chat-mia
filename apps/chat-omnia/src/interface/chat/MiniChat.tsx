@@ -29,6 +29,8 @@ interface MiniChatProps {
   onSendMessage: (message: MessageProps) => void;
   onStopGeneration?: () => void;
   state: ChatViewState;
+  showLoadingIndicator?: boolean;
+  onStopGeneration?: () => void;
   errorMessage?: string;
   onRetry?: () => void;
   retryWarning?: string;
@@ -53,6 +55,8 @@ function MiniChat({
   onSendMessage,
   onStopGeneration,
   state,
+  showLoadingIndicator = true,
+  onStopGeneration,
   errorMessage,
   onRetry,
   retryWarning,
@@ -96,6 +100,7 @@ function MiniChat({
       />
       <ChatStateView
         state={state}
+        showLoadingIndicator={showLoadingIndicator}
         mensagensCount={messages.length}
         errorMessage={errorMessage}
         onRetry={onRetry}

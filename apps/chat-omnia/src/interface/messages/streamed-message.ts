@@ -3,11 +3,15 @@ import type { ChatMessage } from './MessageItem';
 export function ensureAssistantMessage(
   messages: ChatMessage[],
   messageId: string,
+  date?: string,
 ): ChatMessage[] {
   if (messages.some((message) => message.message_id === messageId)) {
     return messages;
   }
-  return [...messages, { message_id: messageId, content: '', author: 'omnia' }];
+  return [
+    ...messages,
+    { message_id: messageId, content: '', author: 'omnia', date },
+  ];
 }
 
 export function appendAssistantDelta(

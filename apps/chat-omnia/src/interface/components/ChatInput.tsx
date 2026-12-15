@@ -1,5 +1,5 @@
 import { useRef, useState, type RefObject } from 'react';
-import { Send } from 'lucide-react';
+import { Send, Square } from 'lucide-react';
 
 interface ChatInputProps {
   onSendMessage: (message: string) => void;

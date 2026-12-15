@@ -305,15 +305,6 @@ function App() {
     error: newConversation.error,
   };
 
-  const handleSelectConversation = (conversation: Conversation) => {
-    if (activeRequestRef.current) return;
-    setActiveConversation(conversation);
-    setMessages(conversation.messages.map(toChatMessage));
-    setState(stateFromConversation(conversation.state));
-    setStreamError(undefined);
-    setRetryContent(null);
-  };
-
   const handleSelectSuggestion = (suggestion: Suggestion) => {
     onSendMessage({ content: suggestion.text, author: 'user' });
   };
@@ -381,7 +372,6 @@ function App() {
               onRetrySuggestions={chatData.reloadSuggestions}
               history={chatData.history}
               onRetryHistory={chatData.reloadHistory}
-              onSelectConversation={handleSelectConversation}
               newConversation={newConversationControl}
               feedbackStates={messageFeedback.states}
               onFeedback={messageFeedback.select}
@@ -412,7 +402,6 @@ function App() {
               onRetrySuggestions={chatData.reloadSuggestions}
               history={chatData.history}
               onRetryHistory={chatData.reloadHistory}
-              onSelectConversation={handleSelectConversation}
               newConversation={newConversationControl}
               feedbackStates={messageFeedback.states}
               onFeedback={messageFeedback.select}

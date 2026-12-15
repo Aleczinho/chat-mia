@@ -37,7 +37,6 @@ interface ExpandedChatProps {
   onRetrySuggestions: () => void;
   history: LoadedData<Conversation>;
   onRetryHistory: () => void;
-  onSelectConversation?: (conversation: Conversation) => void;
   newConversation: NewConversationControl;
   feedbackStates: Record<string, MessageFeedbackState>;
   onFeedback: (messageId: string, rating: FeedbackRating) => void;
@@ -63,7 +62,6 @@ function ExpandedChat({
   onRetrySuggestions,
   history,
   onRetryHistory,
-  onSelectConversation = () => undefined,
   newConversation,
   feedbackStates,
   onFeedback,

@@ -87,13 +87,13 @@ function App() {
   const currentConversation = activeConversation ?? chatData.activeConversation;
   const currentMessages =
     messages ??
-    (chatData.activeConversation
-      ? chatData.activeConversation.messages.map(toChatMessage)
+    (currentConversation
+      ? currentConversation.messages.map(toChatMessage)
       : []);
   const currentState =
     state ??
-    (chatData.activeConversation
-      ? stateFromConversation(chatData.activeConversation.state)
+    (currentConversation
+      ? stateFromConversation(currentConversation.state)
       : 'greeting');
 
   useEffect(() => {
@@ -305,15 +305,6 @@ function App() {
     error: newConversation.error,
   };
 
-  const handleSelectConversation = (conversation: Conversation) => {
-    if (activeRequestRef.current) return;
-    setActiveConversation(conversation);
-    setMessages(conversation.messages.map(toChatMessage));
-    setState(stateFromConversation(conversation.state));
-    setStreamError(undefined);
-    setRetryContent(null);
-  };
-
   const handleSelectSuggestion = (suggestion: Suggestion) => {
     onSendMessage({ content: suggestion.text, author: 'user' });
   };
@@ -325,6 +316,32 @@ function App() {
 
   const onToggleExpanded = () => {
     setIsExpanded((prev) => !prev);
+  };
+
+  const handleSelectConversation = (conversationId: string) => {
+    if (!conversationId) return;
+
+    interruptActiveRequest();
+
+    const fromHistory =
+      chatData.history.status === 'ready'
+        ? chatData.history.items.find((item) => item.id === conversationId)
+        : undefined;
+
+    const target =
+      fromHistory ??
+      (currentConversation?.id === conversationId
+        ? currentConversation
+        : undefined);
+
+    if (!target) return;
+
+    setActiveConversation(target);
+    setMessages(target.messages.map(toChatMessage));
+    setState(stateFromConversation(target.state));
+    setStreamError(undefined);
+    setRetryContent(null);
+    messageFeedback.clear();
   };
 
   return (
@@ -355,10 +372,11 @@ function App() {
               onRetrySuggestions={chatData.reloadSuggestions}
               history={chatData.history}
               onRetryHistory={chatData.reloadHistory}
-              onSelectConversation={handleSelectConversation}
               newConversation={newConversationControl}
               feedbackStates={messageFeedback.states}
               onFeedback={messageFeedback.select}
+              selectedConversationId={currentConversation?.id}
+              onSelectConversation={handleSelectConversation}
             />
           ) : (
             <MiniChat
@@ -384,10 +402,11 @@ function App() {
               onRetrySuggestions={chatData.reloadSuggestions}
               history={chatData.history}
               onRetryHistory={chatData.reloadHistory}
-              onSelectConversation={handleSelectConversation}
               newConversation={newConversationControl}
               feedbackStates={messageFeedback.states}
               onFeedback={messageFeedback.select}
+              selectedConversationId={currentConversation?.id}
+              onSelectConversation={handleSelectConversation}
             />
           )
         ) : null}

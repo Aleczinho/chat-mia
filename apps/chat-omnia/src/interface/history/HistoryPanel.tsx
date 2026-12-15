@@ -10,7 +10,8 @@ interface HistoryPanelProps {
   isOpen: boolean;
   onToggle: () => void;
   onRetry: () => void;
-  onSelect?: (conversation: Conversation) => void;
+  selectedConversationId?: string;
+  onSelectConversation?: (conversationId: string) => void;
 }
 
 function HistoryPanel({
@@ -18,7 +19,8 @@ function HistoryPanel({
   isOpen,
   onToggle,
   onRetry,
-  onSelect = () => undefined,
+  selectedConversationId,
+  onSelectConversation,
 }: HistoryPanelProps) {
   const panelId = useId();
 
@@ -76,7 +78,8 @@ function HistoryPanel({
                 <HistoryItem
                   key={conversation.id}
                   conversation={conversation}
-                  onSelect={onSelect}
+                  isSelected={conversation.id === selectedConversationId}
+                  onSelect={onSelectConversation}
                 />
               ))}
             </ol>

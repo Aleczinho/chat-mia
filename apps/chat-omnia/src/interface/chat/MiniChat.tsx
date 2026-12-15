@@ -37,10 +37,11 @@ interface MiniChatProps {
   onRetrySuggestions: () => void;
   history: LoadedData<Conversation>;
   onRetryHistory: () => void;
-  onSelectConversation?: (conversation: Conversation) => void;
   newConversation: NewConversationControl;
   feedbackStates: Record<string, MessageFeedbackState>;
   onFeedback: (messageId: string, rating: FeedbackRating) => void;
+  selectedConversationId?: string;
+  onSelectConversation?: (conversationId: string) => void;
 }
 
 function MiniChat({
@@ -61,10 +62,11 @@ function MiniChat({
   onRetrySuggestions,
   history,
   onRetryHistory,
-  onSelectConversation = () => undefined,
   newConversation,
   feedbackStates,
   onFeedback,
+  selectedConversationId,
+  onSelectConversation,
 }: MiniChatProps) {
   const handleSendMessage = (content: string) => {
     onSendMessage({ content, author: 'user' });
@@ -79,7 +81,7 @@ function MiniChat({
     <section
       role="dialog"
       aria-labelledby="chat-title"
-      className="fixed inset-0 z-40 flex h-[100dvh] w-screen flex-col overflow-hidden border-0 bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] shadow-none md:inset-x-auto md:top-auto md:right-4 md:bottom-[calc(5rem+env(safe-area-inset-bottom))] md:h-96 md:max-h-[calc(100dvh-7rem-env(safe-area-inset-bottom))] md:w-80 md:rounded-lg md:border md:pt-0 md:pr-0 md:pb-0 md:pl-0 md:shadow-lg"
+      className="fixed inset-0 z-40 flex h-[100dvh] w-screen flex-col overflow-hidden border-0 bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] shadow-none md:inset-x-auto md:top-auto md:right-4 md:bottom-[calc(5rem+env(safe-area-inset-bottom))] md:h-[min(500px,calc(100dvh-6rem-env(safe-area-inset-bottom)))] md:w-[min(380px,calc(100vw-2rem))] md:rounded-lg md:border md:pt-0 md:pr-0 md:pb-0 md:pl-0 md:shadow-lg"
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
           event.stopPropagation();
@@ -117,9 +119,10 @@ function MiniChat({
             isOpen={isHistoryOpen}
             onToggle={() => setIsHistoryOpen((open) => !open)}
             onRetry={onRetryHistory}
-            onSelect={(conversation) => {
-              onSelectConversation(conversation);
+            selectedConversationId={selectedConversationId}
+            onSelectConversation={(conversationId) => {
               setIsHistoryOpen(false);
+              onSelectConversation?.(conversationId);
             }}
           />
         </div>

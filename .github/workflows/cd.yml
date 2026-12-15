@@ -122,23 +122,101 @@ jobs:
     timeout-minutes: 10
     environment: production
     permissions: {}
+
     steps:
       - name: Trigger Portainer service webhooks
         env:
           PORTAINER_WEBHOOK_CORE: ${{ secrets.PORTAINER_WEBHOOK_CORE }}
           PORTAINER_WEBHOOK_WEB: ${{ secrets.PORTAINER_WEBHOOK_WEB }}
         run: |
-          curl -fsS --retry 3 -X POST "$PORTAINER_WEBHOOK_CORE"
-          curl -fsS --retry 3 -X POST "$PORTAINER_WEBHOOK_WEB"
+          trigger_webhook() {
+            local service="$1"
+            local webhook_url="$2"
+            local response_file
+            local http_code
+            local curl_exit_code
+
+            response_file="$(mktemp)"
+
+            echo "Triggering Portainer webhook: $service"
+
+            if [ -z "$webhook_url" ]; then
+              echo "::error::Webhook secret for $service is empty or not configured."
+              rm -f "$response_file"
+              return 1
+            fi
+
+            set +e
+            http_code=$(curl \
+              --silent \
+              --show-error \
+              --request POST \
+              --output "$response_file" \
+              --write-out "%{http_code}" \
+              --retry 3 \
+              --retry-delay 5 \
+              --retry-all-errors \
+              --connect-timeout 15 \
+              --max-time 60 \
+              "$webhook_url")
+            curl_exit_code=$?
+            set -e
+
+            echo "Service: $service"
+            echo "HTTP status: ${http_code:-unavailable}"
+
+            if [ "$curl_exit_code" -ne 0 ] || \
+              [ -z "$http_code" ] || \
+              [ "$http_code" -lt 200 ] || \
+              [ "$http_code" -ge 300 ]; then
+              echo "::error::Portainer webhook failed for service $service."
+
+              if [ -s "$response_file" ]; then
+                echo "Portainer response:"
+                cat "$response_file"
+                echo
+              else
+                echo "Portainer returned an empty response."
+              fi
+
+              rm -f "$response_file"
+              return 1
+            fi
+
+            echo "Webhook successfully triggered for $service."
+
+            if [ -s "$response_file" ]; then
+              echo "Portainer response:"
+              cat "$response_file"
+              echo
+            fi
+
+            rm -f "$response_file"
+          }
+
+          trigger_webhook "core" "$PORTAINER_WEBHOOK_CORE"
+          trigger_webhook "web" "$PORTAINER_WEBHOOK_WEB"
+
       - name: Deployment summary
+        if: success()
         run: |
           {
             echo "### Portainer redeploy triggered"
             echo
-            echo "Dispatched Portainer service webhooks: core and web. The database service was not redeployed."
-            echo "The stack uses :latest, so each webhook pulls the new image and restarts its service. If a service uses a SHA tag, update the stack before triggering this workflow."
+            echo "Successfully dispatched Portainer service webhooks: core and web."
+            echo "The database service was not redeployed."
+            echo
+            echo "The stack uses :latest, so each webhook should pull the updated image and restart its service."
+            echo "If a service uses a SHA tag, update the stack before triggering this workflow."
           } >> "$GITHUB_STEP_SUMMARY"
 
-# Portainer Community Edition uses individual service webhooks here. The stack
-# uses :latest, so each webhook pulls the new image and restarts that service.
-# If the stack uses a SHA tag, update it before calling these webhooks.
+      - name: Deployment failure summary
+        if: failure()
+        run: |
+          {
+            echo "### Portainer deployment trigger failed"
+            echo
+            echo "At least one Portainer service webhook failed."
+            echo "Check the webhook response and Portainer server logs."
+            echo "The failure does not necessarily mean that the service itself failed to start."
+          } >> "$GITHUB_STEP_SUMMARY"

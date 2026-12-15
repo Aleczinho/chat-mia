@@ -26,7 +26,9 @@ function HistoryItem({
         </time>
       ) : null}
       {createdAt && createdAt !== updatedAt ? (
-        <p className="text-[11px] text-muted-foreground">Criada em {createdAt}</p>
+        <p className="text-[11px] text-muted-foreground">
+          Criada em {createdAt}
+        </p>
       ) : null}
       <p className="text-[11px] text-muted-foreground">
         {count === 1 ? '1 mensagem' : `${count} mensagens`}

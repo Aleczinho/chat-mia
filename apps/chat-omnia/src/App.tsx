@@ -324,7 +324,7 @@ function App() {
     setIsExpanded((prev) => !prev);
   };
 
-const handleSelectConversation = (conversationId: string) => {
+  const handleSelectConversation = (conversationId: string) => {
     if (!conversationId) return;
 
     interruptActiveRequest();

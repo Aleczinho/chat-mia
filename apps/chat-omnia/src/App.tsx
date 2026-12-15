@@ -87,13 +87,13 @@ function App() {
   const currentConversation = activeConversation ?? chatData.activeConversation;
   const currentMessages =
     messages ??
-    (chatData.activeConversation
-      ? chatData.activeConversation.messages.map(toChatMessage)
+    (currentConversation
+      ? currentConversation.messages.map(toChatMessage)
       : []);
   const currentState =
     state ??
-    (chatData.activeConversation
-      ? stateFromConversation(chatData.activeConversation.state)
+    (currentConversation
+      ? stateFromConversation(currentConversation.state)
       : 'greeting');
 
   useEffect(() => {
@@ -324,6 +324,32 @@ function App() {
     setIsExpanded((prev) => !prev);
   };
 
+const handleSelectConversation = (conversationId: string) => {
+    if (!conversationId) return;
+
+    interruptActiveRequest();
+
+    const fromHistory =
+      chatData.history.status === 'ready'
+        ? chatData.history.items.find((item) => item.id === conversationId)
+        : undefined;
+
+    const target =
+      fromHistory ??
+      (currentConversation?.id === conversationId
+        ? currentConversation
+        : undefined);
+
+    if (!target) return;
+
+    setActiveConversation(target);
+    setMessages(target.messages.map(toChatMessage));
+    setState(stateFromConversation(target.state));
+    setStreamError(undefined);
+    setRetryContent(null);
+    messageFeedback.clear();
+  };
+
   return (
     <div>
       <div id="chat-panel" hidden={!isOpen}>
@@ -356,6 +382,8 @@ function App() {
               newConversation={newConversationControl}
               feedbackStates={messageFeedback.states}
               onFeedback={messageFeedback.select}
+              selectedConversationId={currentConversation?.id}
+              onSelectConversation={handleSelectConversation}
             />
           ) : (
             <MiniChat
@@ -385,6 +413,8 @@ function App() {
               newConversation={newConversationControl}
               feedbackStates={messageFeedback.states}
               onFeedback={messageFeedback.select}
+              selectedConversationId={currentConversation?.id}
+              onSelectConversation={handleSelectConversation}
             />
           )
         ) : null}

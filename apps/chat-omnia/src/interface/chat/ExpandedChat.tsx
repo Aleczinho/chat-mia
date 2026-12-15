@@ -41,6 +41,8 @@ interface ExpandedChatProps {
   newConversation: NewConversationControl;
   feedbackStates: Record<string, MessageFeedbackState>;
   onFeedback: (messageId: string, rating: FeedbackRating) => void;
+  selectedConversationId?: string;
+  onSelectConversation?: (conversationId: string) => void;
 }
 
 function ExpandedChat({
@@ -65,6 +67,8 @@ function ExpandedChat({
   newConversation,
   feedbackStates,
   onFeedback,
+  selectedConversationId,
+  onSelectConversation,
 }: ExpandedChatProps) {
   const handleSendMessage = (content: string) => {
     onSendMessage({ content, author: 'user' });
@@ -115,6 +119,11 @@ function ExpandedChat({
           isOpen={isHistoryOpen}
           onToggle={() => setIsHistoryOpen((open) => !open)}
           onRetry={onRetryHistory}
+          selectedConversationId={selectedConversationId}
+          onSelectConversation={(conversationId) => {
+            setIsHistoryOpen(false);
+            onSelectConversation?.(conversationId);
+          }}
         />
       </div>
       <SuggestionList

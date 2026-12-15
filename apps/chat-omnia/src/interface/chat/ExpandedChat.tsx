@@ -27,9 +27,8 @@ interface ExpandedChatProps {
   inputRef: RefObject<HTMLTextAreaElement | null>;
   messages: ChatMessage[];
   onSendMessage: (message: MessageProps) => void;
-  state: ChatViewState;
-  showLoadingIndicator?: boolean;
   onStopGeneration?: () => void;
+  state: ChatViewState;
   errorMessage?: string;
   onRetry?: () => void;
   retryWarning?: string;
@@ -38,6 +37,7 @@ interface ExpandedChatProps {
   onRetrySuggestions: () => void;
   history: LoadedData<Conversation>;
   onRetryHistory: () => void;
+  onSelectConversation?: (conversation: Conversation) => void;
   newConversation: NewConversationControl;
   feedbackStates: Record<string, MessageFeedbackState>;
   onFeedback: (messageId: string, rating: FeedbackRating) => void;
@@ -53,9 +53,8 @@ function ExpandedChat({
   inputRef,
   messages,
   onSendMessage,
-  state,
-  showLoadingIndicator = true,
   onStopGeneration,
+  state,
   errorMessage,
   onRetry,
   retryWarning,
@@ -64,6 +63,7 @@ function ExpandedChat({
   onRetrySuggestions,
   history,
   onRetryHistory,
+  onSelectConversation = () => undefined,
   newConversation,
   feedbackStates,
   onFeedback,
@@ -100,7 +100,6 @@ function ExpandedChat({
       />
       <ChatStateView
         state={state}
-        showLoadingIndicator={showLoadingIndicator}
         mensagensCount={messages.length}
         errorMessage={errorMessage}
         onRetry={onRetry}
@@ -135,7 +134,7 @@ function ExpandedChat({
         textareaRef={inputRef}
         onSendMessage={handleSendMessage}
         isSending={state === 'streaming' || newConversation.isStarting}
-        onStopGeneration={state === 'streaming' ? onStopGeneration : undefined}
+        onStopGeneration={onStopGeneration}
       />
     </section>
   );

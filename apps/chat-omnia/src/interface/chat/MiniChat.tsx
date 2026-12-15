@@ -27,9 +27,8 @@ interface MiniChatProps {
   inputRef: RefObject<HTMLTextAreaElement | null>;
   messages: ChatMessage[];
   onSendMessage: (message: MessageProps) => void;
-  state: ChatViewState;
-  showLoadingIndicator?: boolean;
   onStopGeneration?: () => void;
+  state: ChatViewState;
   errorMessage?: string;
   onRetry?: () => void;
   retryWarning?: string;
@@ -38,6 +37,7 @@ interface MiniChatProps {
   onRetrySuggestions: () => void;
   history: LoadedData<Conversation>;
   onRetryHistory: () => void;
+  onSelectConversation?: (conversation: Conversation) => void;
   newConversation: NewConversationControl;
   feedbackStates: Record<string, MessageFeedbackState>;
   onFeedback: (messageId: string, rating: FeedbackRating) => void;
@@ -53,9 +53,8 @@ function MiniChat({
   inputRef,
   messages,
   onSendMessage,
-  state,
-  showLoadingIndicator = true,
   onStopGeneration,
+  state,
   errorMessage,
   onRetry,
   retryWarning,
@@ -64,6 +63,7 @@ function MiniChat({
   onRetrySuggestions,
   history,
   onRetryHistory,
+  onSelectConversation = () => undefined,
   newConversation,
   feedbackStates,
   onFeedback,
@@ -100,7 +100,6 @@ function MiniChat({
       />
       <ChatStateView
         state={state}
-        showLoadingIndicator={showLoadingIndicator}
         mensagensCount={messages.length}
         errorMessage={errorMessage}
         onRetry={onRetry}
@@ -115,7 +114,7 @@ function MiniChat({
           quickRepliesKey={quickRepliesKey}
         />
         <div
-          className={`${isHistoryOpen ? 'min-h-0 flex-1' : 'shrink-0'} flex min-h-0 flex-col xl:hidden`}
+          className={`${isHistoryOpen ? 'min-h-0 flex-1' : 'shrink-0'} flex min-h-0 flex-col xl:flex-1`}
         >
           <HistoryPanel
             data={history}
@@ -139,7 +138,7 @@ function MiniChat({
         textareaRef={inputRef}
         onSendMessage={handleSendMessage}
         isSending={state === 'streaming' || newConversation.isStarting}
-        onStopGeneration={state === 'streaming' ? onStopGeneration : undefined}
+        onStopGeneration={onStopGeneration}
       />
     </section>
   );

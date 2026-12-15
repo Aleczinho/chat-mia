@@ -26,7 +26,7 @@ function ChatStateView({
   if (state === 'greeting' && comHistorico) {
     return null;
   }
-  if (state === 'idle' || state === 'success') {
+  if (state === 'idle' || state === 'success' || state === 'cancelled') {
     return null;
   }
 

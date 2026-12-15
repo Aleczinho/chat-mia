@@ -24,18 +24,6 @@ function HistoryPanel({
 }: HistoryPanelProps) {
   const panelId = useId();
 
-  if (data.status === 'ready' && data.items.length === 0) {
-    return (
-      <section
-        aria-label="Histórico de conversas"
-        role="status"
-        aria-live="polite"
-      >
-        <p className="sr-only">Nenhuma conversa anterior.</p>
-      </section>
-    );
-  }
-
   return (
     <>
       <button
@@ -78,6 +66,10 @@ function HistoryPanel({
               Tentar novamente
             </button>
           </div>
+        ) : data.items.length === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            Nenhuma conversa anterior.
+          </p>
         ) : (
           <>
             <h2 className="mb-1 text-xs font-semibold xl:mb-2">Histórico</h2>

@@ -11,6 +11,7 @@ import type {
 import {
   appendAssistantDelta,
   ensureAssistantMessage,
+  removeEmptyAssistantMessage,
   markAssistantMessageIncomplete,
 } from './interface/messages/streamed-message';
 import { useChatData } from './hooks/useChatData';
@@ -65,7 +66,6 @@ function App() {
   const [isExpanded, setIsExpanded] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[] | null>(null);
   const [state, setState] = useState<ChatViewState | null>(null);
-  const [showLoadingIndicator, setShowLoadingIndicator] = useState(false);
   const [activeConversation, setActiveConversation] =
     useState<Conversation | null>(null);
   const [streamError, setStreamError] = useState<string | undefined>();
@@ -128,18 +128,15 @@ function App() {
     activeRequestRef.current = null;
     activeMessageRef.current = null;
     if (activeMessage) {
-      setShowLoadingIndicator(false);
       setMessages((previous) =>
-        markAssistantMessageIncomplete(
+        removeEmptyAssistantMessage(
           previous ?? [],
           activeMessage.assistantMessageId,
         ),
       );
-      setState('error');
-      setStreamError(
-        'A resposta foi interrompida. O trecho recebido está incompleto.',
-      );
-      setRetryContent(activeMessage.content);
+      setState('cancelled');
+      setStreamError(undefined);
+      setRetryContent(null);
     }
   };
 
@@ -176,7 +173,6 @@ function App() {
 
     setMessages((prev) => [...(prev ?? currentMessages), userMessage]);
     setState(stateFromConversation('streaming'));
-    setShowLoadingIndicator(true);
     setStreamError(undefined);
     setRetryContent(null);
 
@@ -219,7 +215,6 @@ function App() {
                 : null;
             });
           } else if (event.event === 'message.delta') {
-            setShowLoadingIndicator(false);
             setMessages((prev) =>
               appendAssistantDelta(
                 prev ?? [],
@@ -228,7 +223,6 @@ function App() {
               ),
             );
           } else if (event.event === 'message.error') {
-            setShowLoadingIndicator(false);
             setState(stateFromConversation('error'));
           }
         },
@@ -245,7 +239,6 @@ function App() {
         ),
       );
       setState(stateFromConversation(response.state));
-      setShowLoadingIndicator(false);
       setStreamError(undefined);
       setRetryContent(null);
       chatData.updateSuggestions(response.suggestions);
@@ -256,14 +249,16 @@ function App() {
           : null;
       });
     } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') {
+      if (
+        abortController.signal.aborted ||
+        (error instanceof Error && error.name === 'AbortError')
+      ) {
         return;
       }
       setMessages((previous) =>
         markAssistantMessageIncomplete(previous ?? [], assistantMessageId),
       );
       setState(stateFromConversation('error'));
-      setShowLoadingIndicator(false);
       setStreamError(
         'Não foi possível concluir a resposta. O trecho recebido está incompleto.',
       );
@@ -293,7 +288,6 @@ function App() {
       setActiveConversation(conversation);
       setMessages([]);
       setState(stateFromConversation(conversation.state));
-      setShowLoadingIndicator(false);
       setStreamError(undefined);
       setRetryContent(null);
       messageFeedback.clear();
@@ -309,6 +303,15 @@ function App() {
     },
     isStarting: newConversation.status === 'starting',
     error: newConversation.error,
+  };
+
+  const handleSelectConversation = (conversation: Conversation) => {
+    if (activeRequestRef.current) return;
+    setActiveConversation(conversation);
+    setMessages(conversation.messages.map(toChatMessage));
+    setState(stateFromConversation(conversation.state));
+    setStreamError(undefined);
+    setRetryContent(null);
   };
 
   const handleSelectSuggestion = (suggestion: Suggestion) => {
@@ -365,7 +368,6 @@ function App() {
               messages={currentMessages}
               onSendMessage={onSendMessage}
               state={currentState}
-              showLoadingIndicator={showLoadingIndicator}
               onStopGeneration={interruptActiveRequest}
               errorMessage={streamError}
               onRetry={retryContent === null ? undefined : handleRetry}
@@ -379,6 +381,7 @@ function App() {
               onRetrySuggestions={chatData.reloadSuggestions}
               history={chatData.history}
               onRetryHistory={chatData.reloadHistory}
+              onSelectConversation={handleSelectConversation}
               newConversation={newConversationControl}
               feedbackStates={messageFeedback.states}
               onFeedback={messageFeedback.select}
@@ -396,7 +399,6 @@ function App() {
               messages={currentMessages}
               onSendMessage={onSendMessage}
               state={currentState}
-              showLoadingIndicator={showLoadingIndicator}
               onStopGeneration={interruptActiveRequest}
               errorMessage={streamError}
               onRetry={retryContent === null ? undefined : handleRetry}
@@ -410,6 +412,7 @@ function App() {
               onRetrySuggestions={chatData.reloadSuggestions}
               history={chatData.history}
               onRetryHistory={chatData.reloadHistory}
+              onSelectConversation={handleSelectConversation}
               newConversation={newConversationControl}
               feedbackStates={messageFeedback.states}
               onFeedback={messageFeedback.select}

@@ -106,9 +106,7 @@ function MiniChat({
         />
         <MessageList
           className={
-            isHistoryOpen
-              ? 'hidden min-h-0 flex-1 xl:block'
-              : 'min-h-0 flex-1'
+            isHistoryOpen ? 'hidden min-h-0 flex-1 xl:block' : 'min-h-0 flex-1'
           }
           messages={messages}
           feedbackStates={feedbackStates}

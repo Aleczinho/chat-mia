@@ -34,7 +34,9 @@ function MessageItem({
   const isUser = author === 'user';
   const hasContent = content.trim().length > 0;
   const dataFormatada = formatDateTime(date);
-  const showTimestamp = Boolean(date && dataFormatada && (isUser || hasContent));
+  const showTimestamp = Boolean(
+    date && dataFormatada && (isUser || hasContent),
+  );
   const avaliavel = !isUser && Boolean(message_id) && feedback && onFeedback;
 
   return (
